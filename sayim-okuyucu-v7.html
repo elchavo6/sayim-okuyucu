@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saray Döküm Sayım Fişi Okuyucu (Canlı Tarama v7)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      margin: 0 0 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #082f49;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #451a03;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .native-file-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #334155;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .native-file-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 100px;
+    }
+
+    .preview-grid {
+      margin-top: 12px;
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .preview-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .preview-box canvas,
+    .preview-box img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 6px;
+      display: block;
+      margin: 0 auto;
+      background: #000;
+    }
+
+    .cap-title {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .status.ok { color: var(--success); }
+    .status.warn { color: var(--warning); }
+    .status.err { color: var(--danger); }
+
+    .raw-box {
+      margin-top: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 160px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      min-width: 820px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px;
+      text-align: left;
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    tr.duplicate td:first-child {
+      border-left: 4px solid var(--warning);
+    }
+
+    td input {
+      padding: 6px;
+      font-size: 0.83rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: #0f172a;
+      color: var(--success);
+      border: 1px solid var(--border);
+      margin-left: 8px;
+    }
+
+    .video-box {
+      margin-top: 12px;
+      display: none;
+      background: #0f172a;
+      border: 1.5px solid var(--primary);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .video-wrap {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .video-box video {
+      width: 100%;
+      border-radius: 8px;
+      background: #000;
+      display: block;
+    }
+
+    .scan-overlay {
+      position: absolute;
+      inset: 10% 6%;
+      border: 2px dashed rgba(56, 189, 248, 0.85);
+      border-radius: 8px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.25);
+    }
+
+    .scan-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .live-preview-toast {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: left;
+      white-space: pre-wrap;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>Saray Döküm Sayım Fişi Okuyucu <span class="badge">Canlı Tarama • Ücretsiz</span></h1>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label class="field-label" for="thresholdMode">Görüntü Kontrast / Netleştirme</label>
+          <select id="thresholdMode">
+            <option value="adaptive" selected>Yüksek Kontrast (El Yazısı / Fiş)</option>
+            <option value="raw">Orijinal Gri Ton</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="defaultSepet">Varsayılan Sepet Kodu (Fişte okunmazsa kullanılır)</label>
+          <input type="text" id="defaultSepet" placeholder="Örn: S15 veya S213" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="field-label">Canlı Tarama veya Fotoğraf Seçimi</label>
+      <div class="btn-group">
+        <button type="button" class="btn-success" id="liveCamBtn">Canlı Kamera Aç (Otomatik Oku)</button>
+
+        <label class="native-file-btn">
+          <span>Galeriden / Dosyadan Seç</span>
+          <input type="file" id="galleryInput" accept="image/*,.jpg,.jpeg,.png,.webp,.heic" />
+        </label>
+
+        <button type="button" class="btn-primary" id="ocrBtn" disabled>Seçili Görseli Oku</button>
+      </div>
+
+      <!-- Canlı Kamera ve Otomatik Okuma Alanı -->
+      <div class="video-box" id="videoBox">
+        <div class="video-wrap">
+          <video id="liveVideo" autoplay playsinline muted></video>
+          <div class="scan-overlay"></div>
+          <div class="scan-badge" id="scanStateBadge">Canlı Tarama Aktif</div>
+        </div>
+        <div class="btn-group" style="justify-content: center;">
+          <button type="button" class="btn-warning" id="togglePauseScanBtn">Taramayı Duraklat</button>
+          <button type="button" class="btn-danger" id="closeCamBtn">Kamerayı Kapat</button>
+        </div>
+        <div class="live-preview-toast" id="liveToast">Fişi çerçeve içine tutun; fotoğraf çekmenize gerek olmadan satırlar otomatik tabloya aktarılır.</div>
+      </div>
+
+      <div class="preview-grid" id="previewGrid">
+        <div class="preview-box">
+          <div class="cap-title">Son Okunan Kare / Görsel</div>
+          <img id="origImg" alt="Okunan kare" />
+        </div>
+        <div class="preview-box">
+          <div class="cap-title" id="procTitle">Otomatik Hizalanmış Görüntü</div>
+          <canvas id="procCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="status" id="statusText">Hazır. 'Canlı Kamera Aç' butonuna basıp fişi kameraya tutun; veriler otomatik tabloya aktarılır.</div>
+      <div class="raw-box" id="rawOcrBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="btn-group" style="margin-top: 0; margin-bottom: 12px; justify-content: space-between;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-secondary" id="addEmptyRowBtn">+ Boş Satır Ekle</button>
+          <button type="button" class="btn-danger" id="clearAllBtn">Tümünü Temizle</button>
+        </div>
+        <button type="button" class="btn-success" id="exportCsvBtn">Excel / CSV İndir</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sepet Kodu</th>
+              <th>Profil No</th>
+              <th>Renk</th>
+              <th>Boy</th>
+              <th>Adet</th>
+              <th>Sayan / Onay</th>
+              <th>Ham OCR Metni</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_ROWS = "free_ocr_sayim_rows_v7";
+
+    const thresholdMode = document.getElementById("thresholdMode");
+    const defaultSepetInput = document.getElementById("defaultSepet");
+    const galleryInput = document.getElementById("galleryInput");
+    const liveCamBtn = document.getElementById("liveCamBtn");
+    const videoBox = document.getElementById("videoBox");
+    const liveVideo = document.getElementById("liveVideo");
+    const scanStateBadge = document.getElementById("scanStateBadge");
+    const togglePauseScanBtn = document.getElementById("togglePauseScanBtn");
+    const closeCamBtn = document.getElementById("closeCamBtn");
+    const liveToast = document.getElementById("liveToast");
+    const ocrBtn = document.getElementById("ocrBtn");
+    const previewGrid = document.getElementById("previewGrid");
+    const origImg = document.getElementById("origImg");
+    const procCanvas = document.getElementById("procCanvas");
+    const procTitle = document.getElementById("procTitle");
+    const statusText = document.getElementById("statusText");
+    const rawOcrBox = document.getElementById("rawOcrBox");
+    const recordsBody = document.getElementById("recordsBody");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const addEmptyRowBtn = document.getElementById("addEmptyRowBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    let loadedImage = null;
+    let currentFileOrBlob = null;
+    let detectedDeg = 0;
+    let mediaStream = null;
+    let liveLoopActive = false;
+    let liveLoopPaused = false;
+    let ocrWorker = null;
+    let lockedAngleForSession = null;
+    let recentSignatures = new Map();
+    let records = loadRecords();
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_ROWS)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY_ROWS, JSON.stringify(records));
+      renderTable();
+    }
+
+    function setStatus(msg, type = "") {
+      statusText.textContent = msg;
+      statusText.className = "status " + type;
+    }
+
+    async function getSharedWorker() {
+      if (ocrWorker) return ocrWorker;
+      if (typeof Tesseract === "undefined") {
+        throw new Error("OCR kütüphanesi yüklenemedi (internet bağlantısını kontrol edin).");
+      }
+      ocrWorker = await Tesseract.createWorker("tur+eng");
+      return ocrWorker;
+    }
+
+    function stopLiveCamera() {
+      liveLoopActive = false;
+      liveLoopPaused = false;
+      lockedAngleForSession = null;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+      }
+      liveVideo.srcObject = null;
+      videoBox.style.display = "none";
+    }
+
+    togglePauseScanBtn.addEventListener("click", () => {
+      liveLoopPaused = !liveLoopPaused;
+      if (liveLoopPaused) {
+        togglePauseScanBtn.textContent = "Taramaya Devam Et";
+        scanStateBadge.textContent = "Duraklatıldı";
+        liveToast.textContent = "Canlı tarama duraklatıldı.";
+      } else {
+        togglePauseScanBtn.textContent = "Taramayı Duraklat";
+        scanStateBadge.textContent = "Canlı Tarama Aktif";
+        liveToast.textContent = "Fişi çerçeve içine tutun; otomatik okunuyor...";
+      }
+    });
+
+    closeCamBtn.addEventListener("click", () => {
+      stopLiveCamera();
+      setStatus("Canlı kamera kapatıldı.", "");
+    });
+
+    async function queryCameraPermissionState() {
+      try {
+        if (navigator.permissions && typeof navigator.permissions.query === "function") {
+          const st = await navigator.permissions.query({ name: "camera" });
+          return st && st.state ? st.state : "unknown";
+        }
+      } catch (_) {}
+      return "unknown";
+    }
+
+    liveCamBtn.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("Bu tarayıcıda canlı kamera API'si yok. 'Galeriden / Dosyadan Seç' ile fiş görselini yükleyebilirsiniz.", "warn");
+        return;
+      }
+
+      const permState = await queryCameraPermissionState();
+      if (permState === "denied") {
+        setStatus(
+          "Kamera izni tarayıcıda daha önce engellenmiş ('denied'). Adres çubuğundaki kilit/site ayarlarından Kamera iznini açın veya 'Galeriden / Dosyadan Seç' butonunu kullanın.",
+          "err"
+        );
+        return;
+      }
+
+      try {
+        stopLiveCamera();
+        setStatus("Kamera izni isteniyor ve OCR motoru hazırlanıyor...", "warn");
+
+        const constraintsList = [
+          { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+          { video: { facingMode: "environment" }, audio: false },
+          { video: true, audio: false }
+        ];
+
+        let stream = null;
+        let lastErr = null;
+        for (const c of constraintsList) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia(c);
+            if (stream) break;
+          } catch (e) {
+            lastErr = e;
+            if (e && (e.name === "NotAllowedError" || e.name === "PermissionDeniedError")) break;
+          }
+        }
+
+        if (!stream) {
+          throw lastErr || new Error("Kamera akışı başlatılamadı.");
+        }
+
+        mediaStream = stream;
+        liveVideo.srcObject = mediaStream;
+        await liveVideo.play();
+        videoBox.style.display = "block";
+        togglePauseScanBtn.textContent = "Taramayı Duraklat";
+        scanStateBadge.textContent = "Motor Hazırlanıyor...";
+
+        await getSharedWorker();
+
+        liveLoopActive = true;
+        liveLoopPaused = false;
+        scanStateBadge.textContent = "Canlı Tarama Aktif";
+        setStatus("Canlı kamera aktif. Fişi kadraja tuttuğunuzda satırlar otomatik tabloya aktarılır.", "ok");
+        runContinuousLiveScan();
+      } catch (err) {
+        stopLiveCamera();
+        const isFileProtocol = window.location.protocol === "file:";
+        const isInsecureContext = window.isSecureContext === false;
+        let reason = "";
+        if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+          reason = isFileProtocol || isInsecureContext
+            ? "Yerel dosya (file://) veya güvensiz bağlantı (http://) nedeniyle tarayıcı kamera iznine izin vermiyor. Sayfayı HTTPS veya localhost üzerinden açın ya da 'Galeriden / Dosyadan Seç' ile devam edin."
+            : "Kamera izni verilmedi. Tarayıcı site ayarlarından Kamera iznini 'İzin Ver' yapın veya 'Galeriden / Dosyadan Seç' ile devam edin.";
+        } else if (err && (err.name === "NotFoundError" || err.name === "DevicesNotFoundError")) {
+          reason = "Cihazda uygun kamera bulunamadı.";
+        } else if (err && (err.name === "NotReadableError" || err.name === "TrackStartError")) {
+          reason = "Kamera başka bir uygulama tarafından kullanılıyor. Diğer kamera ekranlarını kapatıp tekrar deneyin.";
+        } else {
+          reason = (err && err.message) ? err.message : "Bilinmeyen kamera hatası";
+        }
+        setStatus("Canlı kamera açılamadı: " + reason, "err");
+      }
+    });
+
+    function drawSourceRotated(sourceEl, srcW, srcH, targetCanvas, deg, maxSide, applyThreshold) {
+      const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+      const w = Math.max(1, Math.round(srcW * scale));
+      const h = Math.max(1, Math.round(srcH * scale));
+
+      const rad = (deg * Math.PI) / 180;
+      const swap = deg === 90 || deg === 270;
+      const outW = swap ? h : w;
+      const outH = swap ? w : h;
+
+      targetCanvas.width = outW;
+      targetCanvas.height = outH;
+      const ctx = targetCanvas.getContext("2d");
+
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(sourceEl, -w / 2, -h / 2, w, h);
+      ctx.restore();
+
+      if (applyThreshold) {
+        const imgData = ctx.getImageData(0, 0, outW, outH);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const val = gray < 150 ? 0 : 255;
+          d[i] = val;
+          d[i + 1] = val;
+          d[i + 2] = val;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+    }
+
+    function scoreOcrResult(text, confidence) {
+      const upper = String(text || "").toUpperCase();
+      let score = Number(confidence) || 0;
+      const keywords = ["SARAY", "DOKUM", "DÖKÜM", "SAYIM", "FISI", "FİŞİ", "PROFIL", "PROFİL", "RENK", "BOY", "ADET", "SAYAN", "ONAY", "RAL", "SM"];
+      for (const kw of keywords) {
+        if (upper.includes(kw)) score += 35;
+      }
+      const nums = upper.match(/\b[0-9]{1,5}\b/g) || [];
+      score += Math.min(nums.length * 4, 32);
+      return score;
+    }
+
+    function buildRowSignature(row) {
+      return [
+        (row.sepet_kodu || "").toUpperCase(),
+        (row.profil_kodu || "").toUpperCase(),
+        (row.renk || "").toUpperCase(),
+        (row.boy || "").toUpperCase(),
+        (row.adet || "").toUpperCase()
+      ].join("|");
+    }
+
+    function mergeParsedRowsLive(parsedRows) {
+      const now = Date.now();
+      // 15 saniyeden eski imza önbelleğini temizle
+      for (const [sig, ts] of recentSignatures.entries()) {
+        if (now - ts > 15000) recentSignatures.delete(sig);
+      }
+
+      const existingSigs = new Set(records.map(buildRowSignature));
+      let addedCount = 0;
+
+      for (const r of parsedRows) {
+        // Anlamlı veri yoksa (en az profil veya boy+adet veya renk yoksa) canlı akışta gürültü ekleme
+        const hasCoreData = Boolean(r.profil_kodu || (r.boy && r.adet) || r.renk);
+        if (!hasCoreData) continue;
+
+        const sig = buildRowSignature(r);
+        if (recentSignatures.has(sig) || existingSigs.has(sig)) {
+          recentSignatures.set(sig, now);
+          continue;
+        }
+
+        recentSignatures.set(sig, now);
+        existingSigs.add(sig);
+        records.push(r);
+        addedCount++;
+      }
+
+      if (addedCount > 0) {
+        saveRecords();
+      }
+      return addedCount;
+    }
+
+    async function runContinuousLiveScan() {
+      const workCanvas = document.createElement("canvas");
+      const useThreshold = () => thresholdMode.value === "adaptive";
+
+      while (liveLoopActive) {
+        if (liveLoopPaused || !liveVideo.videoWidth || !liveVideo.videoHeight) {
+          await new Promise((r) => setTimeout(r, 400));
+          continue;
+        }
+
+        try {
+          const worker = await getSharedWorker();
+          const vw = liveVideo.videoWidth;
+          const vh = liveVideo.videoHeight;
+
+          // İlk karede doğru yönü tespit et ve oturum boyunca kilitle (hız için)
+          if (lockedAngleForSession === null) {
+            scanStateBadge.textContent = "Yön Algılanıyor...";
+            const angles = vh > vw ? [90, 270, 0, 180] : [0, 180, 90, 270];
+            let bestAngle = angles[0];
+            let bestScore = -1;
+
+            for (const ang of angles) {
+              if (!liveLoopActive) return;
+              drawSourceRotated(liveVideo, vw, vh, workCanvas, ang, 820, true);
+              const res = await worker.recognize(workCanvas);
+              const txt = (res && res.data && res.data.text) || "";
+              const conf = (res && res.data && res.data.confidence) || 0;
+              const sc = scoreOcrResult(txt, conf);
+              if (sc > bestScore) {
+                bestScore = sc;
+                bestAngle = ang;
+              }
+              if (sc >= 120) break;
+            }
+            if (bestScore >= 55) {
+              lockedAngleForSession = bestAngle;
+              detectedDeg = bestAngle;
+            } else {
+              // Fiş henüz kadraja net girmediyse bir sonraki karede tekrar dene
+              liveToast.textContent = "Fiş aranıyor... Fişi çerçeveye yaklaştırın.";
+              await new Promise((r) => setTimeout(r, 500));
+              continue;
+            }
+          }
+
+          if (!liveLoopActive) return;
+          scanStateBadge.textContent = `Canlı Okunuyor (${detectedDeg}°)...`;
+          drawSourceRotated(liveVideo, vw, vh, procCanvas, detectedDeg, 1200, useThreshold());
+
+          const res = await worker.recognize(procCanvas);
+          const rawText = ((res && res.data && res.data.text) || "").trim();
+
+          if (rawText) {
+            rawOcrBox.textContent = rawText;
+            rawOcrBox.style.display = "block";
+
+            const parsed = parseLinesToRows(rawText);
+            const added = mergeParsedRowsLive(parsed);
+
+            if (added > 0) {
+              previewGrid.style.display = "grid";
+              procTitle.textContent = `Son Aktarılan Kare (${detectedDeg}°)`;
+              origImg.src = procCanvas.toDataURL("image/jpeg", 0.75);
+              liveToast.textContent = `✓ ${added} yeni satır tabloya eklendi! Sıradaki fişe geçebilirsiniz.`;
+              setStatus(`Canlı aktarım: ${added} yeni satır eklendi (Toplam: ${records.length} kayıt).`, "ok");
+            } else {
+              const firstLine = rawText.split(/\r?\n/)[0] || "";
+              liveToast.textContent = `Görülüyor: "${firstLine.slice(0, 60)}" (Yeni/farklı satır bekleniyor...)`;
+            }
+          } else {
+            liveToast.textContent = "Metin bekleniyor... Fişi sabit ve net tutun.";
+          }
+        } catch (err) {
+          liveToast.textContent = "Tarama uyarısı: " + err.message;
+        }
+
+        // İşlemciyi yormamak için kareler arası kısa nefes payı
+        await new Promise((r) => setTimeout(r, 450));
+      }
+    }
+
+    // Galeri / Dosya yükleme yedek akışı
+    function finalizeLoadedImage(imgElement, displaySrc, labelName) {
+      loadedImage = imgElement;
+      const srcW = imgElement.naturalWidth || imgElement.width || 1000;
+      const srcH = imgElement.naturalHeight || imgElement.height || 1000;
+      detectedDeg = srcH > srcW ? 90 : 0;
+
+      origImg.src = displaySrc;
+      previewGrid.style.display = "grid";
+      procTitle.textContent = `Önizleme (${detectedDeg}°)`;
+      drawSourceRotated(imgElement, srcW, srcH, procCanvas, detectedDeg, 1450, thresholdMode.value === "adaptive");
+      ocrBtn.disabled = false;
+      setStatus(`Görsel yüklendi (${labelName || "dosya"}). 'Seçili Görseli Oku' butonuna basın.`, "ok");
+    }
+
+    function acceptImageSource(fileOrBlob, explicitName) {
+      if (!fileOrBlob) return;
+      currentFileOrBlob = fileOrBlob;
+      const labelName = explicitName || fileOrBlob.name || "görsel";
+      ocrBtn.disabled = false;
+
+      if (window.URL && URL.createObjectURL) {
+        const objUrl = URL.createObjectURL(fileOrBlob);
+        const img = new Image();
+        img.onload = () => finalizeLoadedImage(img, objUrl, labelName);
+        img.onerror = () => URL.revokeObjectURL(objUrl);
+        img.src = objUrl;
+      }
+    }
+
+    galleryInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) acceptImageSource(f);
+      e.target.value = "";
+    });
+
+    ocrBtn.addEventListener("click", async () => {
+      if (!loadedImage && !currentFileOrBlob) return;
+      ocrBtn.disabled = true;
+      try {
+        const worker = await getSharedWorker();
+        if (loadedImage) {
+          const srcW = loadedImage.naturalWidth || loadedImage.width || 1000;
+          const srcH = loadedImage.naturalHeight || loadedImage.height || 1000;
+          const angles = srcH > srcW ? [90, 270, 0, 180] : [0, 180, 90, 270];
+          const probe = document.createElement("canvas");
+          let bestAngle = angles[0];
+          let bestScore = -1;
+
+          for (const ang of angles) {
+            setStatus(`Yön algılanıyor (${ang}°)...`, "warn");
+            drawSourceRotated(loadedImage, srcW, srcH, probe, ang, 850, true);
+            const r = await worker.recognize(probe);
+            const sc = scoreOcrResult(r?.data?.text, r?.data?.confidence);
+            if (sc > bestScore) {
+              bestScore = sc;
+              bestAngle = ang;
+            }
+            if (sc >= 130) break;
+          }
+
+          detectedDeg = bestAngle;
+          procTitle.textContent = `Otomatik Düzeltildi (${detectedDeg}°)`;
+          drawSourceRotated(loadedImage, srcW, srcH, procCanvas, detectedDeg, 1450, thresholdMode.value === "adaptive");
+          const finalRes = await worker.recognize(procCanvas);
+          const finalText = (finalRes?.data?.text || "").trim();
+          rawOcrBox.textContent = finalText || "(Metin algılanamadı)";
+          rawOcrBox.style.display = "block";
+          const parsedRows = parseLinesToRows(finalText);
+          records.push(...parsedRows);
+          saveRecords();
+          setStatus(`Tamamlandı (${detectedDeg}° yönünde ${parsedRows.length} satır eklendi).`, "ok");
+        } else if (currentFileOrBlob) {
+          const res = await worker.recognize(currentFileOrBlob);
+          const txt = (res?.data?.text || "").trim();
+          const parsedRows = parseLinesToRows(txt);
+          records.push(...parsedRows);
+          saveRecords();
+          setStatus(`Tamamlandı (${parsedRows.length} satır eklendi).`, "ok");
+        }
+      } catch (err) {
+        setStatus("OCR hatası: " + err.message, "err");
+      } finally {
+        ocrBtn.disabled = false;
+      }
+    });
+
+    function parseLinesToRows(rawText) {
+      const lines = String(rawText || "")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      let detectedSepet = (defaultSepetInput.value || "").trim();
+      const rows = [];
+
+      for (const line of lines) {
+        const m = line.match(/\b[S5]\s*([0-9]{1,4})\b/i);
+        if (m && /^s/i.test(line.trim())) {
+          detectedSepet = "S" + m[1];
+          break;
+        }
+      }
+
+      const ignorePattern = /^(saray|döküm|dokum|sayım|sayim|fişi|fisi|profil\s*no|renk|boy|adet|sayan|onay)$/i;
+      let lastProfil = "";
+      let lastRenk = "";
+
+      for (const line of lines) {
+        if (ignorePattern.test(line)) continue;
+
+        const ralMatch = line.match(/\bRAL\s*[- ]?\s*([0-9]{3,4})\b/i);
+        const smMatch = line.match(/\bSM\s*[- ]?\s*([0-9]{1,3})\b/i);
+        const renkFound = ralMatch
+          ? `RAL ${ralMatch[1]}`
+          : smMatch
+          ? `SM ${smMatch[1]}`
+          : "";
+
+        const cleanedForNums = line
+          .replace(/\bRAL\s*[- ]?\s*[0-9]{3,4}\b/gi, " ")
+          .replace(/\bSM\s*[- ]?\s*[0-9]{1,3}\b/gi, " ");
+
+        const nums = cleanedForNums.match(/\b[0-9]{1,6}\b/g) || [];
+
+        if (nums.length >= 2 || renkFound) {
+          let profil = "";
+          let boy = "";
+          let adet = "";
+
+          if (nums.length >= 3) {
+            profil = nums[0];
+            boy = nums[1];
+            adet = nums[2];
+          } else if (nums.length === 2) {
+            boy = nums[0];
+            adet = nums[1];
+          } else if (nums.length === 1) {
+            profil = nums[0];
+          }
+
+          if (!profil && lastProfil && (boy || adet)) {
+            profil = lastProfil;
+          }
+          const renkFinal = renkFound || (lastRenk && (boy || adet) ? lastRenk : "");
+
+          if (profil) lastProfil = profil;
+          if (renkFinal) lastRenk = renkFinal;
+
+          rows.push({
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+            sepet_kodu: detectedSepet,
+            profil_kodu: profil,
+            renk: renkFinal,
+            boy: boy,
+            adet: adet,
+            sayan_onay: "",
+            ham_metin: line
+          });
+        }
+      }
+
+      return rows;
+    }
+
+    function getDuplicateSepetCodes() {
+      const counts = {};
+      records.forEach((r) => {
+        const code = (r.sepet_kodu || "").trim().toLowerCase();
+        if (code) counts[code] = (counts[code] || 0) + 1;
+      });
+      return new Set(Object.keys(counts).filter((k) => counts[k] > 1));
+    }
+
+    function renderTable() {
+      const dupes = getDuplicateSepetCodes();
+      recordsBody.innerHTML = "";
+
+      records.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        const isDupe = row.sepet_kodu && dupes.has(row.sepet_kodu.trim().toLowerCase());
+        if (isDupe) tr.classList.add("duplicate");
+
+        const fields = [
+          "sepet_kodu",
+          "profil_kodu",
+          "renk",
+          "boy",
+          "adet",
+          "sayan_onay",
+          "ham_metin"
+        ];
+
+        fields.forEach((key) => {
+          const td = document.createElement("td");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.value = row[key] || "";
+          input.addEventListener("change", (e) => {
+            records[idx][key] = e.target.value.trim();
+            saveRecords();
+          });
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        const actionTd = document.createElement("td");
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger";
+        delBtn.textContent = "Sil";
+        delBtn.addEventListener("click", () => {
+          records.splice(idx, 1);
+          saveRecords();
+        });
+        actionTd.appendChild(delBtn);
+        tr.appendChild(actionTd);
+
+        recordsBody.appendChild(tr);
+      });
+    }
+
+    addEmptyRowBtn.addEventListener("click", () => {
+      records.push({
+        id: String(Date.now() + Math.random()),
+        sepet_kodu: (defaultSepetInput.value || "").trim(),
+        profil_kodu: "",
+        renk: "",
+        boy: "",
+        adet: "",
+        sayan_onay: "",
+        ham_metin: ""
+      });
+      saveRecords();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!records.length) return;
+      if (confirm("Tüm kayıtlar silinsin mi?")) {
+        records = [];
+        recentSignatures.clear();
+        saveRecords();
+        setStatus("Tüm kayıtlar temizlendi.", "");
+      }
+    });
+
+    function exportCsv() {
+      if (!records.length) {
+        setStatus("Dışa aktarılacak kayıt bulunmuyor.", "warn");
+        return;
+      }
+      const headers = ["Sepet Kodu", "Profil No", "Renk", "Boy", "Adet", "Sayan / Onay", "Ham OCR Metni"];
+      const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+
+      const lines = [
+        headers.map(escapeCsv).join(";"),
+        ...records.map((r) =>
+          [r.sepet_kodu, r.profil_kodu, r.renk, r.boy, r.adet, r.sayan_onay, r.ham_metin]
+            .map(escapeCsv)
+            .join(";")
+        )
+      ];
+
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `saray_dokum_sayim_${stamp}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus("CSV dosyası indirildi.", "ok");
+    }
+
+    exportCsvBtn.addEventListener("click", exportCsv);
+
+    renderTable();
+  </script>
+</body>
+</html>
